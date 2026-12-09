@@ -131,7 +131,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Public registration disabled: POS accounts are provisioned by administrators.
         Features::resetPasswords(),
         // Features::emailVerification(),
         Features::updateProfileInformation(),
