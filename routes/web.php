@@ -1,103 +1,90 @@
 <?php
 
-use App\Http\Controllers\{
-    DashboardController,
-    KategoriController,
-    LaporanController,
-    ProdukController,
-    MemberController,
-    PengeluaranController,
-    PembelianController,
-    PembelianDetailController,
-    PenjualanController,
-    PenjualanDetailController,
-    SettingController,
-    SupplierController,
-    UserController,
-};
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\PurchaseDetailController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SaleDetailController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
 
 Route::get('/', function () {
     return redirect()->route('login');
 });
 
-Route::group(['middleware' => 'auth'], function () {
+Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::group(['middleware' => 'level:1'], function () {
-        Route::get('/kategori/data', [KategoriController::class, 'data'])->name('kategori.data');
-        Route::resource('/kategori', KategoriController::class);
+    Route::middleware('role:1')->group(function () {
+        Route::get('/categories/data', [CategoryController::class, 'data'])->name('categories.data');
+        Route::resource('/categories', CategoryController::class)->except('create', 'edit');
 
-        Route::get('/produk/data', [ProdukController::class, 'data'])->name('produk.data');
-        Route::post('/produk/delete-selected', [ProdukController::class, 'deleteSelected'])->name('produk.delete_selected');
-        Route::post('/produk/cetak-barcode', [ProdukController::class, 'cetakBarcode'])->name('produk.cetak_barcode');
-        Route::resource('/produk', ProdukController::class);
+        Route::get('/products/data', [ProductController::class, 'data'])->name('products.data');
+        Route::post('/products/delete-selected', [ProductController::class, 'deleteSelected'])->name('products.delete_selected');
+        Route::post('/products/print-barcode', [ProductController::class, 'printBarcode'])->name('products.print_barcode');
+        Route::resource('/products', ProductController::class)->except('create', 'edit');
 
-        Route::get('/member/data', [MemberController::class, 'data'])->name('member.data');
-        Route::post('/member/cetak-member', [MemberController::class, 'cetakMember'])->name('member.cetak_member');
-        Route::resource('/member', MemberController::class);
+        Route::get('/members/data', [MemberController::class, 'data'])->name('members.data');
+        Route::post('/members/print-cards', [MemberController::class, 'printCards'])->name('members.print_cards');
+        Route::resource('/members', MemberController::class)->except('create', 'edit');
 
-        Route::get('/supplier/data', [SupplierController::class, 'data'])->name('supplier.data');
-        Route::resource('/supplier', SupplierController::class);
+        Route::get('/suppliers/data', [SupplierController::class, 'data'])->name('suppliers.data');
+        Route::resource('/suppliers', SupplierController::class)->except('create', 'edit');
 
-        Route::get('/pengeluaran/data', [PengeluaranController::class, 'data'])->name('pengeluaran.data');
-        Route::resource('/pengeluaran', PengeluaranController::class);
+        Route::get('/expenses/data', [ExpenseController::class, 'data'])->name('expenses.data');
+        Route::resource('/expenses', ExpenseController::class)->except('create', 'edit');
 
-        Route::get('/pembelian/data', [PembelianController::class, 'data'])->name('pembelian.data');
-        Route::get('/pembelian/{id}/create', [PembelianController::class, 'create'])->name('pembelian.create');
-        Route::resource('/pembelian', PembelianController::class)
-            ->except('create');
+        Route::get('/purchases/data', [PurchaseController::class, 'data'])->name('purchases.data');
+        Route::get('/purchases/{supplier}/create', [PurchaseController::class, 'create'])->name('purchases.create');
+        Route::resource('/purchases', PurchaseController::class)->except('create', 'edit', 'update');
 
-        Route::get('/pembelian_detail/{id}/data', [PembelianDetailController::class, 'data'])->name('pembelian_detail.data');
-        Route::get('/pembelian_detail/loadform/{diskon}/{total}', [PembelianDetailController::class, 'loadForm'])->name('pembelian_detail.load_form');
-        Route::resource('/pembelian_detail', PembelianDetailController::class)
+        Route::get('/purchase-details/{id}/data', [PurchaseDetailController::class, 'data'])->name('purchase_details.data');
+        Route::get('/purchase-details/load-form/{discount}/{total}', [PurchaseDetailController::class, 'loadForm'])->name('purchase_details.load_form');
+        Route::delete('/purchase-details/cancel', [PurchaseController::class, 'cancel'])->name('purchase_details.cancel');
+        Route::resource('/purchase-details', PurchaseDetailController::class)
+            ->names('purchase_details')
+            ->parameters(['purchase-details' => 'id'])
             ->except('create', 'show', 'edit');
 
-        Route::get('/penjualan/data', [PenjualanController::class, 'data'])->name('penjualan.data');
-        Route::get('/penjualan', [PenjualanController::class, 'index'])->name('penjualan.index');
-        Route::get('/penjualan/{id}', [PenjualanController::class, 'show'])->name('penjualan.show');
-        Route::delete('/penjualan/{id}', [PenjualanController::class, 'destroy'])->name('penjualan.destroy');
+        Route::get('/sales/data', [SaleController::class, 'data'])->name('sales.data');
+        Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+        Route::get('/sales/{id}', [SaleController::class, 'show'])->name('sales.show');
+        Route::delete('/sales/{id}', [SaleController::class, 'destroy'])->name('sales.destroy');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/data/{startDate}/{endDate}', [ReportController::class, 'data'])->name('reports.data');
+        Route::get('/reports/pdf/{startDate}/{endDate}', [ReportController::class, 'exportPdf'])->name('reports.export_pdf');
+
+        Route::get('/users/data', [UserController::class, 'data'])->name('users.data');
+        Route::resource('/users', UserController::class)->except('create', 'edit');
+
+        Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::get('/settings/first', [SettingController::class, 'show'])->name('settings.show');
+        Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
     });
 
-    Route::group(['middleware' => 'level:1,2'], function () {
-        Route::get('/transaksi/baru', [PenjualanController::class, 'create'])->name('transaksi.baru');
-        Route::post('/transaksi/simpan', [PenjualanController::class, 'store'])->name('transaksi.simpan');
-        Route::get('/transaksi/selesai', [PenjualanController::class, 'selesai'])->name('transaksi.selesai');
-        Route::get('/transaksi/nota-kecil', [PenjualanController::class, 'notaKecil'])->name('transaksi.nota_kecil');
-        Route::get('/transaksi/nota-besar', [PenjualanController::class, 'notaBesar'])->name('transaksi.nota_besar');
+    Route::middleware('role:1,2')->group(function () {
+        Route::get('/pos/new', [SaleController::class, 'create'])->name('pos.new');
+        Route::post('/pos/save', [SaleController::class, 'store'])->name('pos.save');
+        Route::delete('/pos/cancel', [SaleController::class, 'cancel'])->name('pos.cancel');
+        Route::get('/pos/complete', [SaleController::class, 'complete'])->name('pos.complete');
+        Route::get('/pos/receipt', [SaleController::class, 'receipt'])->name('pos.receipt');
+        Route::get('/pos/invoice-pdf', [SaleController::class, 'invoicePdf'])->name('pos.invoice_pdf');
 
-        Route::get('/transaksi/{id}/data', [PenjualanDetailController::class, 'data'])->name('transaksi.data');
-        Route::get('/transaksi/loadform/{diskon}/{total}/{diterima}', [PenjualanDetailController::class, 'loadForm'])->name('transaksi.load_form');
-        Route::resource('/transaksi', PenjualanDetailController::class)
+        Route::get('/pos/{id}/data', [SaleDetailController::class, 'data'])->name('pos.data');
+        Route::get('/pos/load-form/{discount}/{total}/{received}', [SaleDetailController::class, 'loadForm'])->name('pos.load_form');
+        Route::resource('/pos', SaleDetailController::class)
+            ->parameters(['pos' => 'id'])
             ->except('create', 'show', 'edit');
-    });
 
-    Route::group(['middleware' => 'level:1'], function () {
-        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
-        Route::get('/laporan/data/{awal}/{akhir}', [LaporanController::class, 'data'])->name('laporan.data');
-        Route::get('/laporan/pdf/{awal}/{akhir}', [LaporanController::class, 'exportPDF'])->name('laporan.export_pdf');
-
-        Route::get('/user/data', [UserController::class, 'data'])->name('user.data');
-        Route::resource('/user', UserController::class);
-
-        Route::get('/setting', [SettingController::class, 'index'])->name('setting.index');
-        Route::get('/setting/first', [SettingController::class, 'show'])->name('setting.show');
-        Route::post('/setting', [SettingController::class, 'update'])->name('setting.update');
-    });
- 
-    Route::group(['middleware' => 'level:1,2'], function () {
-        Route::get('/profil', [UserController::class, 'profil'])->name('user.profil');
-        Route::post('/profil', [UserController::class, 'updateProfil'])->name('user.update_profil');
+        Route::get('/profile', [UserController::class, 'profile'])->name('users.profile');
+        Route::post('/profile', [UserController::class, 'updateProfile'])->name('users.update_profile');
     });
 });

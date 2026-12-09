@@ -1,55 +1,61 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>POS - Log in</title>
-    <!-- Tell the browser to be responsive to screen width -->
-    <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
-
-    <link rel="icon" href="{{ url($setting->path_logo) }}" type="image/png">
-
-    <!-- Bootstrap 3.3.7 -->
-    <link rel="stylesheet" href="{{ asset('AdminLTE-2/bower_components/bootstrap/dist/css/bootstrap.min.css') }}">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="{{ asset('AdminLTE-2/bower_components/font-awesome/css/font-awesome.min.css') }}">
-    <!-- Theme style -->
-    <link rel="stylesheet" href="{{ asset('AdminLTE-2/dist/css/AdminLTE.min.css') }}">
-    <!-- iCheck -->
-    <link rel="stylesheet" href="{{ asset('AdminLTE-2/plugins/iCheck/square/blue.css') }}">
-
-    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
-    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
-    <!--[if lt IE 9]>
-  <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
-  <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-  <![endif]-->
-
-    <!-- Google Font -->
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
+    <title>{{ $setting->company_name }} &mdash; Sign in</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if (($setting->logo_path ?? '/img/logo.png') === '/img/logo.png')
+        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
+    @else
+        <link rel="icon" href="{{ url($setting->logo_path) }}" type="image/png">
+    @endif
+    <link rel="apple-touch-icon" href="{{ url($setting->logo_path) }}">
+    <link rel="stylesheet" href="{{ asset('css/pos-auth.css') }}">
 </head>
-<body class="hold-transition login-page">
-    
+<body>
     @yield('login')
 
-    <!-- jQuery 3 -->
-    <script src="{{ asset('AdminLTE-2/bower_components/jquery/dist/jquery.min.js') }}"></script>
-    <!-- Bootstrap 3.3.7 -->
-    <script src="{{ asset('AdminLTE-2/bower_components/bootstrap/dist/js/bootstrap.min.js') }}"></script>
-    <!-- iCheck -->
-    <script src="{{ asset('AdminLTE-2/plugins/iCheck/icheck.min.js') }}"></script>
-    <!-- Validator -->
-    <script src="{{ asset('js/validator.min.js') }}"></script>
     <script>
-        $(function () {
-            $('input').iCheck({
-                checkboxClass: 'icheckbox_square-blue',
-                radioClass: 'iradio_square-blue',
-                increaseArea: '20%' /* optional */
-            });
-        });
-        $('.form-login').validator();
+        (function () {
+            var toggle = document.getElementById('toggle-password');
+            var pw = document.getElementById('password');
+            if (toggle && pw) {
+                toggle.addEventListener('click', function () {
+                    var show = pw.type === 'password';
+                    pw.type = show ? 'text' : 'password';
+                    toggle.textContent = show ? 'Hide' : 'Show';
+                    toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+                });
+            }
+
+            var form = document.getElementById('login-form');
+            var submitBtn = document.getElementById('login-submit');
+            if (form && submitBtn) {
+                form.addEventListener('submit', function () {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Signing in...';
+                });
+            }
+
+            var clock = document.getElementById('terminal-clock');
+            if (clock) {
+                function updateClock() {
+                    var now = new Date();
+                    clock.textContent = now.toLocaleDateString(undefined, {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric'
+                    }) + ' · ' + now.toLocaleTimeString(undefined, {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                }
+                updateClock();
+                setInterval(updateClock, 15000);
+            }
+        })();
     </script>
 </body>
 </html>

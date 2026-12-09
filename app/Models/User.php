@@ -31,6 +31,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'photo',
+        'role',
     ];
 
     /**
@@ -69,6 +71,6 @@ class User extends Authenticatable
 
     public function scopeIsNotAdmin($query)
     {
-        return $query->where('level', '!=', 1);
+        return $query->where('role', '!=', 1);
     }
 }
