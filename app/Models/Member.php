@@ -9,7 +9,10 @@ class Member extends Model
 {
     use HasFactory;
 
-    protected $table = 'member';
-    protected $primaryKey = 'id_member';
-    protected $guarded = [];
+    protected $fillable = ['code', 'name', 'address', 'phone'];
+
+    public function sales()
+    {
+        return $this->hasMany(Sale::class);
+    }
 }
