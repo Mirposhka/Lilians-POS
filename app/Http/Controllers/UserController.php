@@ -2,153 +2,132 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
     public function index()
     {
-        return view('user.index');
+        return view('users.index');
     }
 
     public function data()
     {
-        $user = User::isNotAdmin()->orderBy('id', 'desc')->get();
+        $users = User::isNotAdmin()->orderByDesc('id');
 
         return datatables()
-            ->of($user)
+            ->eloquent($users)
             ->addIndexColumn()
-            ->addColumn('aksi', function ($user) {
+            ->addColumn('actions', function (User $user) {
                 return '
                 <div class="btn-group">
-                    <button type="button" onclick="editForm(`'. route('user.update', $user->id) .'`)" class="btn btn-xs btn-primary btn-flat"><i class="fa fa-pencil"></i></button>
-                    <button type="button" onclick="deleteData(`'. route('user.destroy', $user->id) .'`)" class="btn btn-xs btn-danger btn-flat"><i class="fa fa-trash"></i></button>
-                </div>
-                ';
+                    <button type="button" onclick="editForm(`' . route('users.update', $user->id) . '`)" class="btn btn-xs btn-primary btn-flat" title="Edit user" aria-label="Edit user"><i class="fa fa-pencil"></i></button>
+                    <button type="button" onclick="deleteData(`' . route('users.destroy', $user->id) . '`)" class="btn btn-xs btn-danger btn-flat" title="Delete user" aria-label="Delete user"><i class="fa fa-trash"></i></button>
+                </div>';
             })
-            ->rawColumns(['aksi'])
+            ->rawColumns(['actions'])
             ->make(true);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
-        $user = new User();
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->password = bcrypt($request->password);
-        $user->level = 2;
-        $user->foto = '/img/user.png';
-        $user->save();
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
 
-        return response()->json('Data saved successfully', 200);
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => 2,
+            'photo' => '/img/user.png',
+        ]);
+
+        return response()->json(['message' => 'User saved successfully.'], 200);
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
-        $user = User::find($id);
-
-        return response()->json($user);
+        return response()->json(User::findOrFail($id));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
-        $user = User::find($id);
-        $user->name = $request->name;
-        $user->email = $request->email;
-        if ($request->has('password') && $request->password != "") 
-            $user->password = bcrypt($request->password);
-        $user->update();
+        $user = User::findOrFail($id);
 
-        return response()->json('Data saved successfully', 200);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'password' => ['nullable', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+        if (! empty($validated['password'])) {
+            $user->password = Hash::make($validated['password']);
+        }
+        $user->save();
+
+        return response()->json(['message' => 'User updated successfully.'], 200);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
-        $user = User::find($id)->delete();
+        $user = User::findOrFail($id);
+
+        if ((int) $user->id === (int) auth()->id() || (int) $user->role === 1) {
+            return response()->json(['message' => 'Cannot delete administrator accounts.'], 422);
+        }
+
+        if (\App\Models\Sale::where('user_id', $user->id)->exists()) {
+            return response()->json(['message' => 'Cannot delete a user with recorded sales.'], 422);
+        }
+
+        $user->delete();
 
         return response(null, 204);
     }
 
-    public function profil()
+    public function profile()
     {
-        $profil = auth()->user();
-        return view('user.profil', compact('profil'));
+        $profile = auth()->user();
+
+        return view('users.profile', compact('profile'));
     }
 
-    public function updateProfil(Request $request)
+    public function updateProfile(Request $request)
     {
         $user = auth()->user();
-        
-        $user->name = $request->name;
-        if ($request->has('password') && $request->password != "") {
-            if (Hash::check($request->old_password, $user->password)) {
-                if ($request->password == $request->password_confirmation) {
-                    $user->password = bcrypt($request->password);
-                } else {
-                    return response()->json('Confirm password is incorrect', 422);
-                }
-            } else {
-                return response()->json('The old password is incorrect', 422);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'old_password' => ['nullable', 'string'],
+            'password' => ['nullable', 'string', 'min:6', 'confirmed'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $user->name = $validated['name'];
+
+        if (! empty($validated['password'])) {
+            if (! Hash::check((string) ($validated['old_password'] ?? ''), $user->password)) {
+                return response()->json(['message' => 'The current password is incorrect.'], 422);
             }
+            $user->password = Hash::make($validated['password']);
         }
 
-        if ($request->hasFile('foto')) {
-            $file = $request->file('foto');
-            $nama = 'logo-' . date('YmdHis') . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('/img'), $nama);
-
-            $user->foto = "/img/$nama";
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            $filename = 'avatar-' . date('YmdHis') . '-' . Str::random(6) . '.' . $file->extension();
+            $file->move(public_path('/img'), $filename);
+            $user->photo = "/img/$filename";
         }
 
-        $user->update();
+        $user->save();
 
         return response()->json($user, 200);
     }

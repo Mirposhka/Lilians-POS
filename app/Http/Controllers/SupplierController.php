@@ -2,107 +2,79 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Supplier;
+use Illuminate\Http\Request;
 
 class SupplierController extends Controller
 {
     public function index()
     {
-        return view('supplier.index');
+        return view('suppliers.index');
     }
 
     public function data()
     {
-        $supplier = Supplier::orderBy('id_supplier', 'desc')->get();
+        $suppliers = Supplier::query()->orderByDesc('id');
 
         return datatables()
-            ->of($supplier)
+            ->eloquent($suppliers)
             ->addIndexColumn()
-            ->addColumn('aksi', function ($supplier) {
+            ->addColumn('actions', function (Supplier $supplier) {
                 return '
                 <div class="btn-group">
-                    <button type="button" onclick="editForm(`'. route('supplier.update', $supplier->id_supplier) .'`)" class="btn btn-xs btn-primary btn-flat"><i class="fa fa-pencil"></i></button>
-                    <button type="button" onclick="deleteData(`'. route('supplier.destroy', $supplier->id_supplier) .'`)" class="btn btn-xs btn-danger btn-flat"><i class="fa fa-trash"></i></button>
-                </div>
-                ';
+                    <button type="button" onclick="editForm(`' . route('suppliers.update', $supplier->id) . '`)" class="btn btn-xs btn-primary btn-flat" title="Edit supplier" aria-label="Edit supplier"><i class="fa fa-pencil"></i></button>
+                    <button type="button" onclick="deleteData(`' . route('suppliers.destroy', $supplier->id) . '`)" class="btn btn-xs btn-danger btn-flat" title="Delete supplier" aria-label="Delete supplier"><i class="fa fa-trash"></i></button>
+                </div>';
             })
-            ->rawColumns(['aksi'])
+            ->rawColumns(['actions'])
             ->make(true);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
-        $supplier = Supplier::create($request->all());
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:50'],
+            'address' => ['nullable', 'string', 'max:1000'],
+        ]);
 
-        return response()->json('Data saved successfully', 200);
+        Supplier::create($validated);
+
+        return response()->json(['message' => 'Supplier saved successfully.'], 200);
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
-        $supplier = Supplier::find($id);
-
-        return response()->json($supplier);
+        return response()->json(Supplier::findOrFail($id));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
-    }
-    // visit "codeastro" for more projects!
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
-        $supplier = Supplier::find($id)->update($request->all());
+        $supplier = Supplier::findOrFail($id);
 
-        return response()->json('Data saved successfully', 200);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:50'],
+            'address' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $supplier->update($validated);
+
+        return response()->json(['message' => 'Supplier updated successfully.'], 200);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
-        $supplier = Supplier::find($id)->delete();
+        $supplier = Supplier::findOrFail($id);
+
+        if ($supplier->purchases()->exists()) {
+            return response()->json([
+                'message' => 'Cannot delete a supplier with existing purchases.',
+            ], 422);
+        }
+
+        $supplier->delete();
 
         return response(null, 204);
     }
 }
-// visit "codeastro" for more projects!
