@@ -46,14 +46,9 @@
                         <i class="fa fa-money"></i> <span>Sales History</span>
                     </a>
                 </li>
-                <li>
-                    <a href="{{ route('pos.new') }}">
-                        <i class="fa fa-cart-plus"></i> <span>New Sale</span>
-                    </a>
-                </li>
-                <li class="{{ request()->routeIs('pos.index') ? 'active' : '' }}">
+                <li class="{{ request()->routeIs('pos.*') ? 'active' : '' }}">
                     <a href="{{ route('pos.index') }}">
-                        <i class="fa fa-cart-arrow-down"></i> <span>Active Sale</span>
+                        <i class="fa fa-cart-arrow-down"></i> <span>POS Register</span>
                     </a>
                 </li>
 
@@ -77,14 +72,9 @@
                 </li>
             @else
                 <li class="header">POINT OF SALE</li>
-                <li>
-                    <a href="{{ route('pos.new') }}">
-                        <i class="fa fa-cart-plus"></i> <span>New Sale</span>
-                    </a>
-                </li>
-                <li class="{{ request()->routeIs('pos.index') ? 'active' : '' }}">
+                <li class="{{ request()->routeIs('pos.*') ? 'active' : '' }}">
                     <a href="{{ route('pos.index') }}">
-                        <i class="fa fa-cart-arrow-down"></i> <span>Active Sale</span>
+                        <i class="fa fa-cart-arrow-down"></i> <span>POS Register</span>
                     </a>
                 </li>
             @endif
